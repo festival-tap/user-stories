@@ -1,0 +1,28 @@
+# US-09: Verify spending calculation accuracy
+
+**As a** festival administrator,
+**I want** to verify that the spending report accurately calculates the dispensed volume and total cost based on the tap's flow rate and pour duration,
+**so that** billing is fair, transparent, and mathematically correct for attendees.
+
+**Acceptance Criteria:**
+- A GET request to `/api/v1/dispenser/{id}/spending` returns a 200 OK with a JSON report.
+- The `usages` array must include the following fields for each pour session: `opened_at`, `closed_at`, `flow_volume`, `volume_dispensed`, `total_spent`, `beer_price`, and `total_price`.
+- The `volume_dispensed` must be calculated as: `(closed_at - opened_at) * flow_volume`.
+- The `total_spent` must be equal to `volume_dispensed` (assuming a 1:1 mapping for the current stage).
+- The `total_price` must be calculated as: `total_spent * beer_price`.
+- The backend must return these calculated fields for both closed sessions and open sessions (where `closed_at` is null, calculating up to the current snapshot time).
+
+**Technical notes:**
+- **Time-Simulation for Fast Testing:** Do NOT use real `sleep` commands to simulate pour duration in acceptance tests. Because the API accepts client-provided `updated_at` timestamps (per US-03), acceptance tests must instantly mock the timeline by sending an `opened_at` of `12:00:00Z` and a `closed_at` of `12:00:10Z`. This ensures sub-second test execution.
+- The `beer_price` is the fixed price per litre (e.g., 12.25 €/L) at the time of the pour.
+- The `flow_volume` represents the rate of flow (L/s), while the new `volume_dispensed` field represents the total liquid poured (L).
+- The API contract must add `volume_dispensed`, `beer_price`, and `total_price` as optional properties to maintain backward compatibility with the Angular UI.
+- **Example Calculation for Validation:**
+  - `flow_volume`: 0.064 L/s
+  - `opened_at`: 2026-01-01T12:00:00Z
+  - `closed_at`: 2026-01-01T12:00:10Z (Simulated Duration: 10 seconds)
+  - `beer_price`: 12.25 €/L
+  - `volume_dispensed`: 10 * 0.064 = 0.64 L
+  - `total_spent`: 0.64
+  - `total_price`: 0.64 * 12.25 = 7.84 €
+- Floating-point comparisons in acceptance tests must allow a tiny margin of error (e.g., `< 0.0001`) to account for standard IEEE 754 precision limits.

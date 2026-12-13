@@ -15,3 +15,6 @@ Thumbs.db
 .idea/
 *.iml
 .vscode/
+
+# AI Tooling Dumps (ignore only the generated output)
+.ai/dump/output/repo-dump.txt
